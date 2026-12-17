@@ -1,3 +1,5 @@
+<p align="center"><img src="avatar.webp" width="280" alt=""></p>
+
 # Salimou Gassama
 
 Engineer working where mathematics, physics, and computing meet industrial product development.
