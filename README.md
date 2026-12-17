@@ -2,6 +2,8 @@
 
 # Salimou Gassama
 
+**Engineering leadership, model to product.**
+
 Engineer working where mathematics, physics, and computing meet industrial product development.
 
 About 20 years in automotive, thermal and nuclear energy, and rail. My base is computer-aided engineering (CAE), scientific computing, and numerical simulation across many physical domains; model-based systems engineering (MBSE) is the layer I build on top of it to keep complex products consistent from requirements to verification.
