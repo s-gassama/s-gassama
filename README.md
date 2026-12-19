@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/banner.png" width="100%" alt="Engineering leadership, model to product"></p>
+
 <p align="center"><img src="avatar.webp" width="280" alt=""></p>
 
 # Salimou Gassama
