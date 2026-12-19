@@ -1,0 +1,73 @@
+name: Profile visuals
+
+# Rebuilds the avatar and the banner from assets/avatar_sigma_gamma.js, outlines every text with the
+# real fonts (DM Sans, Latin Modern Roman), renders the PNG/WebP files, then:
+#   - on a pull request: fails if the committed files differ from what the generator produces;
+#   - on main: commits the regenerated files if they changed.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assets/avatar_sigma_gamma.js"
+      - "assets/outline_text.py"
+      - ".github/workflows/visuals.yml"
+  pull_request:
+    paths:
+      - "assets/avatar_sigma_gamma.js"
+      - "assets/outline_text.py"
+      - ".github/workflows/visuals.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tools and fonts
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q librsvg2-bin fonts-lmodern
+          pip install -q fonttools uharfbuzz pillow
+          curl -fsSL -o "$RUNNER_TEMP/DMSans.ttf" \
+            "https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/DMSans%5Bopsz%2Cwght%5D.ttf"
+          echo "8cd08d97e89c24d0aa92edd2f0f4c8ee6195eee9b7c9f154865a58b02f0c1c0d  $RUNNER_TEMP/DMSans.ttf" | sha256sum -c -
+          echo "DMSANS=$RUNNER_TEMP/DMSans.ttf" >> "$GITHUB_ENV"
+          echo "LMROMAN=$(find /usr/share -name lmroman10-bold.otf | head -n 1)" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          node assets/avatar_sigma_gamma.js
+          python assets/outline_text.py assets/avatar.svg assets/banner.svg
+          rsvg-convert -w 1000 -h 1000 assets/avatar.svg -o assets/avatar.png
+          rsvg-convert -w 1584 -h 396 assets/banner.svg -o assets/banner.png
+          python -c "from PIL import Image; Image.open('assets/avatar.png').resize((560, 560), Image.LANCZOS).save('avatar.webp', quality=92, method=6)"
+
+      - name: Check that the committed files are up to date
+        if: github.event_name == 'pull_request'
+        run: git diff --exit-code --stat
+
+      - name: Commit the regenerated files
+        if: github.event_name != 'pull_request'
+        run: |
+          git add assets/avatar.svg assets/banner.svg assets/avatar.png assets/banner.png avatar.webp
+          if git diff --cached --quiet; then
+            echo "Visuals already up to date."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898297+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Regenerate profile visuals"
+            git push
+          fi
